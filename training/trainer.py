@@ -151,12 +151,14 @@ class FCMTrainer:
         faithful_labels = [1 if l < 2 else 0 for l in all_labels]  # FC,FI=1, UC,UI=0
         faithful_preds = [1 if p < 2 else 0 for p in all_predictions]
         faithful_f1 = f1_score(faithful_labels, faithful_preds)
+        unfaithful_f1 = f1_score(faithful_labels, faithful_preds, pos_label=0, zero_division=0)
         
         return {
             'loss': avg_loss,
             'accuracy': accuracy,
             'macro_f1': macro_f1,
             'faithful_f1': faithful_f1,  # Critical metric from README
+            'unfaithful_f1': unfaithful_f1,  # minority class; see AUDIT.md
             'confusion_matrix': confusion_matrix(all_labels, all_predictions).tolist()
         }
     
