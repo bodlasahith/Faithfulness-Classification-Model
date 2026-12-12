@@ -1,5 +1,7 @@
 # FCM Pipeline - Complete Setup and Usage Guide
 
+> **Status (Dec 2026):** the pipeline runs, but the recorded results aren't a working classifier yet. The evaluated model predicts FC for every test example, so its 89% faithful-F1 equals the always-"faithful" baseline. That test set also shared upsampled copies with train. See [AUDIT.md](AUDIT.md) for what was fixed and what's next. The "Expected Metrics" further down are targets, not measured results.
+
 This document provides step-by-step instructions for running the complete Faithfulness Classification Model (FCM) pipeline from raw GSM8K data to trained classifier.
 
 ## 📋 Overview
