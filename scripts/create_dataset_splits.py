@@ -177,16 +177,19 @@ def create_dataset_splits(input_file="data_processed/fcm_data.jsonl",
     
     print(f"Loaded {len(data)} examples")
     
-    # Optional upsampling
-    if upsample:
-        print("\nApplying upsampling for class balance...")
-        data = upsample_minority_classes(data)
-    
-    # Create splits
+    # Split first, then upsample the training split only. Upsampling before
+    # splitting puts copies of the same example in train AND dev/test, which
+    # inflates every reported metric.
     print(f"\nCreating splits ({train_ratio:.0%}/{dev_ratio:.0%}/{test_ratio:.0%})...")
     train_data, dev_data, test_data = stratified_split(
         data, train_ratio, dev_ratio, test_ratio, random_seed
     )
+    
+    # Optional upsampling (train only)
+    if upsample:
+        print("\nApplying upsampling to the training split for class balance...")
+        random.seed(random_seed)
+        train_data = upsample_minority_classes(train_data)
     
     # Save splits
     os.makedirs(output_dir, exist_ok=True)
