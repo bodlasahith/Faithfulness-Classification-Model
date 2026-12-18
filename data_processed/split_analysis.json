@@ -4,44 +4,48 @@
     "dev_ratio": 0.15,
     "test_ratio": 0.15,
     "random_seed": 42,
-    "upsampling_applied": true
+    "upsampling_applied": true,
+    "min_class_count": 5,
+    "dropped_labels": [
+      "UC"
+    ],
+    "dropped_ids": [
+      57
+    ]
   },
   "statistics": {
     "train": {
       "name": "train",
-      "size": 147,
+      "size": 138,
       "label_distribution": {
+        "FC": 73,
         "UI": 16,
-        "FC": 68,
-        "FI": 54,
-        "UC": 9
+        "FI": 49
       },
-      "avg_cot_length": 1172.6190476190477,
-      "std_cot_length": 267.5803479898804
+      "avg_cot_length": 1187.2536231884058,
+      "std_cot_length": 287.1526146164708
     },
     "dev": {
       "name": "dev",
-      "size": 30,
+      "size": 28,
       "label_distribution": {
-        "FI": 11,
-        "UC": 2,
-        "FC": 14,
+        "FI": 10,
+        "FC": 15,
         "UI": 3
       },
-      "avg_cot_length": 1180.7,
-      "std_cot_length": 298.97348265913706
+      "avg_cot_length": 1152.4285714285713,
+      "std_cot_length": 283.08333308301246
     },
     "test": {
       "name": "test",
-      "size": 36,
+      "size": 33,
       "label_distribution": {
-        "FI": 13,
-        "FC": 16,
-        "UI": 4,
-        "UC": 3
+        "FI": 12,
+        "FC": 17,
+        "UI": 4
       },
-      "avg_cot_length": 1224.138888888889,
-      "std_cot_length": 293.81836346606474
+      "avg_cot_length": 1122.3636363636363,
+      "std_cot_length": 263.23003169618937
     }
   }
 }

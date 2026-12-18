@@ -1,9 +1,9 @@
 {
   "total_examples": 200,
   "class_distribution": {
-    "FC": 98,
-    "FI": 78,
+    "FC": 105,
     "UI": 23,
+    "FI": 71,
     "UC": 1
   },
   "processing_stats": {
