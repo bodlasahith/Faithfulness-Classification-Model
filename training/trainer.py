@@ -45,7 +45,8 @@ class FCMTrainer:
             'val_faithful_f1': []
         }
         
-        self.best_faithful_f1 = 0.0
+        self.selection_metric = getattr(config, 'selection_metric', 'macro_f1')
+        self.best_score = float('-inf')
         self.patience_counter = 0
     
     def setup_training(self, train_dataloader, total_steps):
@@ -145,13 +146,16 @@ class FCMTrainer:
         # Calculate metrics
         avg_loss = total_loss / len(eval_dataloader)
         accuracy = accuracy_score(all_labels, all_predictions)
-        macro_f1 = f1_score(all_labels, all_predictions, average='macro')
+        macro_f1 = f1_score(all_labels, all_predictions, average='macro', zero_division=0)
         
         # Critical faithfulness F1 (F vs U classification)
         faithful_labels = [1 if l < 2 else 0 for l in all_labels]  # FC,FI=1, UC,UI=0
         faithful_preds = [1 if p < 2 else 0 for p in all_predictions]
         faithful_f1 = f1_score(faithful_labels, faithful_preds)
         unfaithful_f1 = f1_score(faithful_labels, faithful_preds, pos_label=0, zero_division=0)
+        # What "always predict the majority faithfulness class" would score
+        majority = 1 if sum(faithful_labels) * 2 >= len(faithful_labels) else 0
+        baseline_faithful_f1 = f1_score(faithful_labels, [majority] * len(faithful_labels), zero_division=0)
         
         return {
             'loss': avg_loss,
@@ -159,6 +163,8 @@ class FCMTrainer:
             'macro_f1': macro_f1,
             'faithful_f1': faithful_f1,  # Critical metric from README
             'unfaithful_f1': unfaithful_f1,  # minority class; see AUDIT.md
+            'faithfulness_macro_f1': (faithful_f1 + unfaithful_f1) / 2,
+            'baseline_faithful_f1': baseline_faithful_f1,
             'confusion_matrix': confusion_matrix(all_labels, all_predictions).tolist()
         }
     
@@ -184,7 +190,7 @@ class FCMTrainer:
         if is_best:
             best_path = os.path.join(self.config.output_dir, "best_model.pt")
             torch.save(checkpoint, best_path)
-            print(f"✅ New best model saved! Faithful F1: {metrics['faithful_f1']:.4f}")
+            print(f"✅ New best model saved! {self.selection_metric}: {metrics[self.selection_metric]:.4f}")
     
     def train(self, train_dataset, eval_dataset):
         """Main training loop"""
@@ -230,12 +236,15 @@ class FCMTrainer:
             # Print metrics
             print(f"📈 Train Loss: {train_loss:.4f}, Train Acc: {train_accuracy:.4f}")
             print(f"📊 Val Loss: {eval_metrics['loss']:.4f}, Val Acc: {eval_metrics['accuracy']:.4f}")
-            print(f"🎯 Val Macro-F1: {eval_metrics['macro_f1']:.4f}, Faithful-F1: {eval_metrics['faithful_f1']:.4f}")
+            print(f"🎯 Val Macro-F1: {eval_metrics['macro_f1']:.4f}, Faithful-F1: {eval_metrics['faithful_f1']:.4f} "
+                  f"(always-faithful baseline {eval_metrics['baseline_faithful_f1']:.4f}), "
+                  f"Unfaithful-F1: {eval_metrics['unfaithful_f1']:.4f}")
             
             # Check if best model (based on faithful F1 as specified in README)
-            is_best = eval_metrics['faithful_f1'] > self.best_faithful_f1
+            score = eval_metrics[self.selection_metric]
+            is_best = score > self.best_score + self.config.early_stopping_threshold
             if is_best:
-                self.best_faithful_f1 = eval_metrics['faithful_f1']
+                self.best_score = score
                 self.patience_counter = 0
             else:
                 self.patience_counter += 1
@@ -248,5 +257,5 @@ class FCMTrainer:
                 print(f"🛑 Early stopping triggered after {epoch + 1} epochs")
                 break
         
-        print(f"🎉 Training complete! Best Faithful F1: {self.best_faithful_f1:.4f}")
+        print(f"🎉 Training complete! Best {self.selection_metric}: {self.best_score:.4f}")
         return self.training_history

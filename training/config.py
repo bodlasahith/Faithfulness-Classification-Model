@@ -37,6 +37,11 @@ class FCMTrainingConfig:
     output_dir: str = "models/trained_fcm"
     run_name: str = "fcm_training"
 
+    # Model selection: which validation metric picks best_model.pt and drives
+    # early stopping. "macro_f1" (label macro-F1) by default: faithful_f1 is
+    # maxed by always predicting "faithful" (see AUDIT.md, decision 1).
+    selection_metric: str = "macro_f1"
+
     # Early stopping
     early_stopping_patience: int = 3
     early_stopping_threshold: float = 0.001
