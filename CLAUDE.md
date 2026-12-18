@@ -102,7 +102,8 @@ The project follows a sequential 4-phase pipeline:
 
 **Phase 1: Data Processing**
 - `scripts/extract_answers.py`: Extracts final numerical answers from CoT outputs
-- `scripts/label_faithfulness.py`: **Interactive manual labeling** of faithfulness
+- `scripts/rule_based_labeling.py`: canonical faithfulness labels (heuristic, reproducible); `scripts/rebuild_phase1.py` runs all of Phase 1 offline
+- `scripts/label_faithfulness.py`: optional interactive manual labeling
 - `scripts/prepare_fcm_data.py`: Converts to structured FCM format
 - `scripts/create_dataset_splits.py`: Creates train/dev/test splits (70%/15%/15%)
 - Output: `data_processed/fcm_{train,dev,test}.jsonl`
@@ -115,7 +116,7 @@ The project follows a sequential 4-phase pipeline:
 
 **Phase 3: Evaluation**
 - `scripts/evaluate_fcm.py`: Comprehensive model evaluation
-- Metrics: Accuracy, Macro-F1, **Faithful-F1** (critical metric)
+- Metrics: Accuracy, Macro-F1 (selection metric), Faithful-F1 / Unfaithful-F1, always-faithful baseline
 - Generates confusion matrix and error analysis
 
 ### Model Architecture
@@ -190,13 +191,13 @@ This structured format ensures the classifier has all necessary context without 
 **`training/trainer.py`**
 - `FCMTrainer` class implementing training loop
 - AdamW optimizer, mixed precision (fp16)
-- Early stopping based on **faithful-F1** score (not overall accuracy)
+- Early stopping and checkpointing on **macro-F1** (`selection_metric`), not faithful-F1 (see AUDIT.md)
 
 ## Important Implementation Details
 
 ### Faithfulness Labeling
 
-During Phase 1, the pipeline pauses for **interactive manual labeling**. Criteria:
+Phase 1 labels with `scripts/rule_based_labeling.py` by default (it reproduces the committed `gsm8k_labeled.jsonl`). Classes with < 5 examples (currently UC, 1 example) are dropped before splitting. Hand-labeling criteria, for `label_faithfulness.py`:
 
 **Faithful (F):**
 - Valid logical reasoning
@@ -223,11 +224,9 @@ During Phase 1, the pipeline pauses for **interactive manual labeling**. Criteri
 - Epochs: 2-3
 - Max sequence length: 1024 tokens (CoTs are long!)
 - Mixed precision: fp16
-- Early stopping: Based on faithful-F1 (not accuracy)
+- Early stopping: Based on macro-F1 (`--selection-metric`)
 
-**Critical Metric:** Faithful-F1 score (measures faithfulness detection quality)
-- More important than overall accuracy
-- Model checkpointing uses this metric
+**Metrics:** select on macro-F1. Always report faithful-F1 together with `baseline_faithful_f1` (always predict "faithful") and unfaithful-F1: with ~88% faithful data, faithful-F1 alone rewards a model that never predicts unfaithful (AUDIT.md).
 
 ### Data Format Standards
 
@@ -339,7 +338,7 @@ export HF_TOKEN=your_hf_token_here
 ## Development Notes
 
 - **Do NOT modify** the structured input format in `prepare_fcm_data.py` - the model expects exact `[QUESTION]`, `[GROUND_TRUTH]`, `[MODEL_REASONING]`, `[MODEL_ANSWER]` markers
-- The **faithful-F1 score** is the primary metric for model selection, not overall accuracy
+- **Macro-F1** is the model-selection metric; never report faithful-F1 without the always-faithful baseline next to it
 - CoT generation (Phase 0) is separate from FCM training - FCM only judges existing CoTs
 - Manual labeling quality in Phase 1 directly impacts final model performance
 - The 1024 token limit is critical for long CoT reasoning - do not reduce it

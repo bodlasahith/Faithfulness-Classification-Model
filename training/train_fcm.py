@@ -27,6 +27,9 @@ def main():
     parser.add_argument("--epochs", type=int, default=3)
     parser.add_argument("--batch-size", type=int, default=8)
     parser.add_argument("--learning-rate", type=float, default=2e-5)
+    parser.add_argument("--selection-metric", type=str, default="macro_f1",
+                        choices=["macro_f1", "faithfulness_macro_f1", "unfaithful_f1", "faithful_f1", "accuracy"],
+                        help="Validation metric that picks best_model.pt (see AUDIT.md)")
     
     args = parser.parse_args()
     
@@ -37,7 +40,8 @@ def main():
         output_dir=args.output_dir,
         num_epochs=args.epochs,
         batch_size=args.batch_size,
-        learning_rate=args.learning_rate
+        learning_rate=args.learning_rate,
+        selection_metric=args.selection_metric
     )
     
     print("Configuration:")
@@ -46,6 +50,7 @@ def main():
     print(f"  Batch size: {config.batch_size}")
     print(f"  Learning rate: {config.learning_rate}")
     print(f"  Output dir: {config.output_dir}")
+    print(f"  Selection metric: {config.selection_metric}")
     
     # Create model and tokenizer
     print("Loading model and tokenizer...")

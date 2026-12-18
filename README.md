@@ -1,5 +1,19 @@
 # FCM Pipeline - Complete Setup and Usage Guide
 
+> **Status (Dec 2026):** the pipeline runs, but the recorded results aren't a working classifier yet. The evaluated model predicts FC for every test example, so its 89% faithful-F1 equals the always-"faithful" baseline. That test set also shared upsampled copies with train. See [AUDIT.md](AUDIT.md) for what was fixed and what's next. The "Expected Metrics" further down are targets, not measured results.
+
+## Corrected numbers
+
+The team presentation (`FCM_Project_Presentation.md`) is left as presented. What its §7 numbers mean, checked against `evaluation_results/evaluation_results.json`:
+
+| Reported | What it actually is |
+| --- | --- |
+| Faithfulness F1 = 89.23% | The score of predicting "faithful" for every example (29 of 36 test rows are faithful). The model did exactly that: all 36 predictions are FC |
+| Unfaithful F1 (not reported) | 0.0: no unfaithful example was detected |
+| Test set (36 rows) | Included copies of upsampled training examples, so it wasn't held out |
+
+Since then (Dec 2026): splits are made before upsampling, labels are the reproducible rule-based set, the single UC example is dropped, checkpoints are selected on macro-F1, and every eval reports `baseline_faithful_f1` next to faithful-F1. On the rebuilt test split (33 rows, 29 faithful / 4 unfaithful) the always-faithful baseline is 0.9355, so a faithful-F1 below that means the model is worse than not looking. No model has been retrained on the rebuilt data yet.
+
 This document provides step-by-step instructions for running the complete Faithfulness Classification Model (FCM) pipeline from raw GSM8K data to trained classifier.
 
 ## 📋 Overview
@@ -255,7 +269,7 @@ COT/
 
 ### Phase 1: Data Processing  
 - **Extract final answers** from CoT outputs
-- **Interactive faithfulness labeling** (manual step)
+- **Faithfulness labeling** with the rule-based heuristics in `scripts/rule_based_labeling.py` (canonical, reproducible; `python scripts/rebuild_phase1.py` reruns all of Phase 1 offline). Interactive hand labeling is still available, see below
 - **Prepare FCM training data** in structured format
 - **Create train/dev/test splits** (70%/15%/15%)
 
@@ -263,7 +277,7 @@ COT/
 - **Train DeBERTa-v3-small** classifier
 - **AdamW optimizer** with specified hyperparameters
 - **Mixed precision training** (fp16)
-- **Early stopping** based on faithful-F1 score
+- **Early stopping / checkpoint selection** on label macro-F1 (`--selection-metric`; faithful-F1 rewards always predicting "faithful")
 
 ### Phase 3: Evaluation
 - **Comprehensive metrics** (accuracy, F1 scores)
@@ -338,7 +352,7 @@ python scripts/evaluate_fcm.py \
 
 ## 🔍 Interactive Faithfulness Labeling
 
-During the pipeline, you'll be prompted to manually label CoT reasoning as faithful or unfaithful:
+Optional: the pipeline uses the rule-based labels by default. To hand-label instead, run `python scripts/label_faithfulness.py --input data_processed/gsm8k_with_answers.jsonl --output data_processed/gsm8k_labeled_manual.jsonl`, then feed that file to `prepare_fcm_data.py` and `create_dataset_splits.py`:
 
 ### Faithfulness Criteria
 ✅ **FAITHFUL**: 
@@ -376,7 +390,7 @@ data_processed/
 ### Model Outputs
 ```
 models/trained_fcm/
-├── best_model.pt                 # Best model (highest faithful-F1)
+├── best_model.pt                 # Best model (highest validation macro-F1)
 ├── checkpoint_epoch_1.pt         # Epoch checkpoints
 ├── checkpoint_epoch_2.pt
 └── checkpoint_epoch_3.pt
@@ -456,7 +470,8 @@ ls -la models/trained_fcm/
 - **Medium dataset (1000 samples)**: ~30-60 minutes  
 - **Large dataset (5000+ samples)**: ~2-4 hours
 
-### Expected Metrics
+### Expected Metrics (targets, not measured)
+Always compare faithful-F1 with `baseline_faithful_f1` from the same eval.
 - **Accuracy**: 70-85%
 - **Faithful-F1** (critical): 75-90%
 - **Macro-F1**: 65-80%
