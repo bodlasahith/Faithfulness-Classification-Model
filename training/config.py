@@ -18,9 +18,17 @@ class FCMTrainingConfig:
     weight_decay: float = 0.01   # README specification
 
     # Optimization settings
-    warmup_steps: int = 100
+    # Warmup as a fraction of total steps. The old fixed 100 steps was longer
+    # than the whole run (138 train / batch 8 x 3 epochs = 54 steps), so the
+    # LR never reached its peak and never decayed. Set warmup_steps to override.
+    warmup_ratio: float = 0.1
+    warmup_steps: Optional[int] = None
     max_grad_norm: float = 1.0  # Gradient clipping
-    use_mixed_precision: bool = True  # fp16
+    use_mixed_precision: bool = True  # fp16 (CUDA only; ignored on CPU)
+
+    # Weight the loss by inverse class frequency (FC 73 / FI 49 / UI 16 in the
+    # rebuilt train split). Pairs with macro-F1 selection; see AUDIT.md.
+    use_class_weights: bool = True
 
     # Data paths
     train_data_file: str = "data_processed/fcm_train.jsonl"

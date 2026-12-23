@@ -303,7 +303,9 @@ python main_fcm_pipeline.py --force-regenerate
 # Skip data generation, start from processing
 python main_fcm_pipeline.py --start-from processing
 
-# Skip to training (if data is ready)
+# Skip to training (if data is ready). Optional 20 s offline CPU check
+# of the training + evaluation plumbing first (tiny random model, no download):
+python scripts/smoke_train_offline.py
 python main_fcm_pipeline.py --start-from training
 
 # Only run evaluation

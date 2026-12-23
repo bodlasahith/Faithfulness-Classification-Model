@@ -36,6 +36,14 @@ Correctness changes between `gsm8k_with_answers` (60 C) and `gsm8k_labeled` (99 
 
 Model selection now uses macro-F1; see decision 1 below.
 
+5. **Training-loop fixes before the GPU retrain** (2026-12-23; `training/`):
+   - **Warmup was longer than the whole run.** `warmup_steps = 100`, but the rebuilt train split is 138 examples, so 3 epochs at batch 8 is 54 steps. The LR climbed linearly the entire time, peaking at ~54% of 2e-5 on the last step, and never decayed. Now `warmup_ratio = 0.1` (5 of 54 steps); `warmup_steps` still overrides if set.
+   - **Class-weighted loss on by default** (`use_class_weights`, `--no-class-weights` to turn it off). Train is FC 73 / FI 49 / UI 16; inverse-frequency weights (FC 0.63, FI 0.94, UI 2.88) go with macro-F1 selection, so UI isn't drowned out. This changes training versus the original runs; compare with `--no-class-weights` if the result looks off.
+   - `from transformers import AdamW` is gone in current transformers (ImportError on 5.x). Now `torch.optim.AdamW`, which works on 4.36 too.
+   - fp16 (`GradScaler`/`autocast`) only turns on when CUDA is available. On CPU it used to warn and run a disabled scaler.
+   - `train_fcm.py` takes `--model-name`, `--max-length`, `--warmup-ratio`, `--no-class-weights`.
+   - **`scripts/smoke_train_offline.py`**: offline CPU dry run of training + evaluation (tiny random DeBERTa-v2 + a SentencePiece tokenizer trained on the train split; ~20 s). It ran clean here at 256 and at 1024 tokens (torch 2.16, transformers 5.27): it writes checkpoints, picks the best model on macro-F1, and evaluation writes the JSON + confusion matrix. Its numbers are meaningless. Run it before the GPU job.
+
 ## Decisions (made 2026-12-18)
 
 Sahith delegated these four to the routine on 2026-12-15, with leanings. What was decided and why:
@@ -55,5 +63,5 @@ Also fixed while rebuilding: `prepare_fcm_data.clean_text` deleted `*` from ever
 
 ## Needs a GPU / Sahith's machine
 
-- Phase 1 is rebuilt (above). Retrain on the rebuilt splits and evaluate: `python main_fcm_pipeline.py --start-from training`. Report `baseline_faithful_f1` next to every faithful-F1.
+- Phase 1 is rebuilt (above). Retrain on the rebuilt splits and evaluate: `python scripts/smoke_train_offline.py` (20 s plumbing check), then `python main_fcm_pipeline.py --start-from training`. Report `baseline_faithful_f1` next to every faithful-F1.
 - `output.log` shows CoT generation failed with `Could not find MistralForCausalLM`: the pinned `transformers==4.36.0` is too old for Mistral-v0.3 on that env (the CoTs in the repo came from the notebook run instead). Bump `transformers` for Phase 0, or document that Phase 0 runs from `gsm8k_cot_generation.ipynb`.
