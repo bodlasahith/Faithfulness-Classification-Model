@@ -61,6 +61,35 @@ Rebuilt data (`python scripts/rebuild_phase1.py`, offline, seed 42): 200 CoTs �
 
 Also fixed while rebuilding: `prepare_fcm_data.clean_text` deleted `*` from every input, so `4 * 6 = 24` reached the model as `4 6 = 24` (157 of 200 CoTs use `*`). It now keeps `* × ÷ ^`. The four section markers are unchanged. `main_fcm_pipeline.py` Phase 1 now calls `rebuild_phase1.py`; its old Phase 1 passed `--input/--output` flags that `extract_answers.py` and `prepare_fcm_data.py` don't accept, so it could not have run as written.
 
+## First retrain on the rebuilt splits (2026-12-24, local session)
+
+Run on Sahith's Mac (CPU; the model is DeBERTa-v3-small, so no GPU was
+needed): `scripts/smoke_train_offline.py` passed, then `python
+main_fcm_pipeline.py --start-from training` with the defaults (3 epochs, batch
+8, lr 2e-5, 10% warmup, class-weighted loss). Results are in
+`evaluation_results/` on this branch.
+
+Fixed on the way: with transformers 5.x, `AutoModel.from_pretrained` keeps the
+checkpoint's fp16 weights, so the fp32 classifier head crashed with "mat1 and
+mat2 must have the same dtype". `models/fcm.py` now casts the encoder to
+float32. Also note: `evaluate_fcm.py` calls `plt.show()`, which blocks on a
+desktop; run with `MPLBACKEND=Agg`.
+
+| Metric (33 test examples: 17 FC, 12 FI, 4 UI) | Value |
+| --- | --- |
+| accuracy | 0.515 (= 17/33, every prediction is FC) |
+| macro-F1 (4 classes) | 0.227 |
+| faithful-F1 | 0.936 = always-faithful baseline 0.936 |
+| unfaithful-F1 | 0.000 |
+
+**The model still learns nothing beyond the majority class.** Its softmax
+confidences sit at ≈ 0.265, barely above uniform (0.25), so even with class
+weights it hasn't moved off its initialization: 138 examples × 3 epochs is
+only 54 optimizer steps at lr 2e-5. Worth trying before any write-up, cheapest
+first: more epochs (10–20) and/or lr 5e-5; a binary faithful/unfaithful head
+instead of 4 classes (the UC class is gone and UI has 4 test examples); and
+more labeled data, which is the real limit.
+
 ## Needs a GPU / Sahith's machine
 
 - Phase 1 is rebuilt (above). Retrain on the rebuilt splits and evaluate: `python scripts/smoke_train_offline.py` (20 s plumbing check), then `python main_fcm_pipeline.py --start-from training`. Report `baseline_faithful_f1` next to every faithful-F1.
