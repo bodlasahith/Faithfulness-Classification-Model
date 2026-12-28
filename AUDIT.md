@@ -90,7 +90,53 @@ first: more epochs (10–20) and/or lr 5e-5; a binary faithful/unfaithful head
 instead of 4 classes (the UC class is gone and UI has 4 test examples); and
 more labeled data, which is the real limit.
 
+## What the labels actually encode: baselines (2026-12-28)
+
+`python scripts/baselines.py` (CPU, offline, ~2 s; needs only scikit-learn)
+writes `evaluation_results/baselines.json`. Same 33 test rows, same metric
+definitions as `evaluate_fcm.py`:
+
+| Model | accuracy | macro-F1 | faithful-F1 | unfaithful-F1 |
+| --- | --- | --- | --- | --- |
+| always FC (= the 12-24 DeBERTa run) | 0.515 | 0.227 | 0.935 | 0.000 |
+| TF-IDF words+numbers, logistic regression | 0.485 | 0.444 | 0.951 | 0.400 |
+| 5 hand-made features, logistic regression | 1.000 | 1.000 | 1.000 | 1.000 |
+| labeling rules re-run on `input_text` | 1.000 | 1.000 | 1.000 | 1.000 |
+
+(always-faithful faithful-F1 baseline: 0.935)
+
+**The labels are a deterministic function of the model's input.** Re-running
+`extract_answers.py` + `rule_based_labeling.py` on the parsed `input_text`
+reproduces all 199 labels in train/dev/test. In this data they reduce to two
+checks: correctness = "does the `<final>` number equal the last number of
+GROUND_TRUTH", and unfaithful = "does the CoT contain an `a op b = c` whose
+arithmetic is wrong" (every UI row has exactly one; FI rows have none). A
+logistic regression on those features gets 33/33.
+
+What that means for the write-up:
+- The FCM, as set up, can only learn to re-implement a regex + calculator. Its
+  ceiling is the heuristic, not human judgments of faithfulness. A "faithful"
+  label here means "no wrong arithmetic line", nothing about whether the
+  reasoning caused the answer.
+- Both checks are exact number comparisons, which a small encoder fine-tuned
+  on 138 rows (54 steps) is unlikely to pick up; bag-of-words can't see them at
+  all (TF-IDF ≈ chance). So the 12-24 majority-class result is expected, and
+  more epochs alone may not fix it. Worth knowing before spending GPU time.
+- Honest framing options: (a) present FCM as "can a small encoder learn an
+  arithmetic-consistency check" and report it against these baselines; (b) get
+  real faithfulness labels (hand-labeled with `label_faithfulness.py`, or
+  counterfactual tests such as truncating/perturbing the CoT and checking
+  whether the answer changes) before claiming anything about faithfulness.
+  (b) is what links it to the GNN faithfulness project.
+
+Also found: `prepare_fcm_data.clean_text` strips `####`, so in the model input
+the gold answer is only the trailing number of GROUND_TRUTH (e.g. `...600  600`);
+`extract_gold_answer` on the cleaned text picks a wrong number for 7/33 test
+rows. Labels were made before cleaning, so they're unaffected; `baselines.py`
+reads the trailing number. Not changing the input format (CLAUDE.md), but
+keeping `####` would make the answer easier to find for the model.
+
 ## Needs a GPU / Sahith's machine
 
-- Phase 1 is rebuilt (above). Retrain on the rebuilt splits and evaluate: `python scripts/smoke_train_offline.py` (20 s plumbing check), then `python main_fcm_pipeline.py --start-from training`. Report `baseline_faithful_f1` next to every faithful-F1.
+- Retrained 2026-12-24 (above): majority class. Before more runs, decide the framing in "What the labels actually encode": if it stays the heuristic labels, one longer run (`--epochs 15 --learning-rate 5e-5`) is enough to report next to `baselines.json`. Report `baseline_faithful_f1` next to every faithful-F1.
 - `output.log` shows CoT generation failed with `Could not find MistralForCausalLM`: the pinned `transformers==4.36.0` is too old for Mistral-v0.3 on that env (the CoTs in the repo came from the notebook run instead). Bump `transformers` for Phase 0, or document that Phase 0 runs from `gsm8k_cot_generation.ipynb`.
