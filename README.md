@@ -1,6 +1,40 @@
-# FCM Pipeline - Complete Setup and Usage Guide
+# Faithfulness Classification Model (FCM)
 
-> **Status (Dec 2026):** the pipeline runs, but the recorded results aren't a working classifier yet. The evaluated model predicts FC for every test example, so its 89% faithful-F1 equals the always-"faithful" baseline. That test set also shared upsampled copies with train. See [AUDIT.md](AUDIT.md) for what was fixed and what's next. The "Expected Metrics" further down are targets, not measured results.
+**A DeBERTa-v3-small classifier meant to judge whether a math chain-of-thought is faithful and correct, and an audit of what its training labels actually measure.**
+
+Given a GSM8K question, the gold answer, and a model's chain of thought (generated with Mistral-7B-Instruct), the FCM predicts one of four labels: faithful or unfaithful reasoning, crossed with a correct or incorrect answer (FC / FI / UC / UI). It doesn't generate anything; it grades existing reasoning.
+
+Forked from [numairh2/Faithfulness-Classification-Model](https://github.com/numairh2/Faithfulness-Classification-Model) (commits by Numair Hajyani and Sahith Bodla).
+
+## Results so far (honest version)
+
+Test split: 33 rows (17 FC, 12 FI, 4 UI), made before upsampling so nothing leaks from train.
+
+| Model | accuracy | macro-F1 | unfaithful-F1 |
+| --- | --- | --- | --- |
+| DeBERTa-v3-small, 3 epochs (2026-12-24) | 0.515 | 0.227 | 0.000 (predicts FC for everything) |
+| always FC | 0.515 | 0.227 | 0.000 |
+| TF-IDF + logistic regression | 0.485 | 0.444 | 0.400 |
+| 5 hand-made features + logistic regression | 1.000 | 1.000 | 1.000 |
+
+Numbers from `evaluation_results/evaluation_results.json` (the 12-24 retrain) and `evaluation_results/baselines.json`; details in [AUDIT.md](AUDIT.md).
+
+## What's technically interesting
+
+- **The labels turn out to be a rule over the input.** Re-running the labeling scripts on the model's own input text reproduces all 199 labels. "Correct" means the final number matches the gold answer; "unfaithful" means the chain of thought has an `a op b = c` line with wrong arithmetic. So a 5-feature logistic regression scores 33/33, and the neural model is really being asked to learn a calculator from 138 examples.
+- **The originally reported 89% faithful-F1 was the always-"faithful" score.** The first model predicted FC for every row, and its test set shared upsampled copies with train. Both are fixed on this branch; see "Corrected numbers" below.
+- **Still open:** report the FCM as "can a small encoder learn an arithmetic-consistency check" next to these baselines, or first collect real faithfulness labels (hand labels, or counterfactual tests that perturb the chain of thought and check whether the answer changes). AUDIT.md has the details.
+
+## Quickstart (CPU, offline, about a minute)
+
+Reproduces the baseline table from the committed data. No GPU, no model download:
+
+```bash
+pip install numpy scikit-learn tqdm
+python scripts/baselines.py    # prints the table, writes evaluation_results/baselines.json
+```
+
+Training the real model needs PyTorch and Hugging Face `transformers` (the 12-24 run was on transformers 5.x, which needed a small fp16 fix); `python scripts/smoke_train_offline.py` checks the training loop in a minute or two on CPU with a tiny random model, then `python main_fcm_pipeline.py --start-from training` does the actual run. The full setup guide is below.
 
 ## Corrected numbers
 
@@ -14,7 +48,9 @@ The team presentation (`FCM_Project_Presentation.md`) is left as presented. What
 
 Since then (Dec 2026): splits are made before upsampling, labels are the reproducible rule-based set, the single UC example is dropped, checkpoints are selected on macro-F1, and every eval reports `baseline_faithful_f1` next to faithful-F1. On the rebuilt test split (33 rows, 29 faithful / 4 unfaithful) the always-faithful baseline is 0.9355, so a faithful-F1 below that means the model is worse than not looking. A first retrain (2026-12-24, 3 epochs) still predicts FC for every row: accuracy 0.515, macro-F1 0.227, unfaithful-F1 0. For scale, `python scripts/baselines.py` shows the labels are a deterministic rule over the input (answer matches gold; no wrong `a op b = c` line), and a 5-feature logistic regression gets 33/33 while TF-IDF gets 0.485. So these labels measure an arithmetic-consistency check, not faithfulness in the causal sense; see AUDIT.md "What the labels actually encode".
 
-This document provides step-by-step instructions for running the complete Faithfulness Classification Model (FCM) pipeline from raw GSM8K data to trained classifier.
+## Full setup guide
+
+Step-by-step instructions for running the complete pipeline from raw GSM8K data to a trained classifier. (Written for the original PyTorch 1.9 / CUDA 11.1 setup; newer versions work too, see AUDIT.md.)
 
 ## 📋 Overview
 
