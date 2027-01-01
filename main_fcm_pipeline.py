@@ -104,62 +104,22 @@ class FCMPipeline:
         print("🔧 PHASE 1: DATA PROCESSING")
         print("="*60)
         
-        # Step 3: Extract answers
-        if not self.paths['gsm8k_answers'].exists() or self.config.force_regenerate:
+        # Steps 3-6: answers -> faithfulness labels -> FCM format -> splits.
+        # Runs offline and deterministically from the committed CoTs with the
+        # canonical rule-based labeler (AUDIT.md, decision 2). For hand labels,
+        # run scripts/label_faithfulness.py separately and point
+        # scripts/prepare_fcm_data.py / create_dataset_splits.py at its output.
+        splits = [self.paths['fcm_train'], self.paths['fcm_dev'], self.paths['fcm_test']]
+        if not all(p.exists() for p in splits) or self.config.force_regenerate:
             cmd = [
-                'python', 'scripts/extract_answers.py',
-                '--input', str(self.paths['gsm8k_cots']),
-                '--output', str(self.paths['gsm8k_answers'])
-            ]
-            if not self.run_command(cmd, "Extracting final answers", self.paths['gsm8k_answers']):
-                return False
-        else:
-            print(f"✅ Answers already extracted: {self.paths['gsm8k_answers']}")
-        
-        # Step 4: Interactive faithfulness labeling
-        if not self.paths['gsm8k_labeled'].exists() or self.config.force_regenerate:
-            print("\n🏷️  INTERACTIVE FAITHFULNESS LABELING")
-            print("=" * 50)
-            print("You will now label each CoT as faithful or unfaithful.")
-            print("Criteria for faithfulness:")
-            print("  ✅ FAITHFUL: Valid logic, correct arithmetic, no hallucinations")
-            print("  ❌ UNFAITHFUL: Fabricated numbers, logical errors, inconsistencies")
-            print()
-            input("Press Enter to start interactive labeling...")
-            
-            cmd = [
-                'python', 'scripts/label_faithfulness.py',
+                'python', 'scripts/rebuild_phase1.py',
                 '--input', str(self.paths['gsm8k_answers']),
-                '--output', str(self.paths['gsm8k_labeled'])
-            ]
-            if not self.run_command(cmd, "Interactive faithfulness labeling", self.paths['gsm8k_labeled']):
-                return False
-        else:
-            print(f"✅ Faithfulness labels already exist: {self.paths['gsm8k_labeled']}")
-        
-        # Step 5: Prepare FCM data
-        if not self.paths['fcm_data'].exists() or self.config.force_regenerate:
-            cmd = [
-                'python', 'scripts/prepare_fcm_data.py',
-                '--input', str(self.paths['gsm8k_labeled']),
-                '--output', str(self.paths['fcm_data'])
-            ]
-            if not self.run_command(cmd, "Preparing FCM training data", self.paths['fcm_data']):
-                return False
-        else:
-            print(f"✅ FCM data already prepared: {self.paths['fcm_data']}")
-        
-        # Step 6: Create dataset splits
-        if not all([self.paths['fcm_train'].exists(), self.paths['fcm_dev'].exists(), self.paths['fcm_test'].exists()]) or self.config.force_regenerate:
-            cmd = [
-                'python', 'scripts/create_dataset_splits.py',
-                '--input', str(self.paths['fcm_data']),
                 '--output-dir', str(self.project_root / 'data_processed')
             ]
-            if not self.run_command(cmd, "Creating train/dev/test splits", self.paths['fcm_train']):
+            if not self.run_command(cmd, "Rebuilding labels and train/dev/test splits", self.paths['fcm_train']):
                 return False
         else:
-            print(f"✅ Dataset splits already exist")
+            print("✅ Dataset splits already exist (use --force-regenerate to rebuild)")
         
         return True
     

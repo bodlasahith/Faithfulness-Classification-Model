@@ -1,7 +1,8 @@
 import torch
 import torch.nn as nn
 from torch.utils.data import DataLoader
-from transformers import AdamW, get_linear_schedule_with_warmup
+from torch.optim import AdamW  # transformers.AdamW is deprecated and removed in newer releases
+from transformers import get_linear_schedule_with_warmup
 from sklearn.metrics import accuracy_score, f1_score, confusion_matrix
 import numpy as np
 from tqdm.auto import tqdm
@@ -45,20 +46,31 @@ class FCMTrainer:
             'val_faithful_f1': []
         }
         
-        self.best_faithful_f1 = 0.0
+        # fp16 only makes sense (and only works) on CUDA
+        self.use_amp = bool(config.use_mixed_precision) and self.device.type == 'cuda'
+
+        # Loss; class weights are set from the train split in train()
+        self.loss_fn = nn.CrossEntropyLoss()
+
+        self.selection_metric = getattr(config, 'selection_metric', 'macro_f1')
+        self.best_score = float('-inf')
         self.patience_counter = 0
     
     def setup_training(self, train_dataloader, total_steps):
         """Setup scheduler and mixed precision"""
         # Learning rate scheduler with warmup
+        warmup_steps = self.config.warmup_steps
+        if warmup_steps is None:
+            warmup_steps = int(round(self.config.warmup_ratio * total_steps))
+        self.warmup_steps = warmup_steps
         self.scheduler = get_linear_schedule_with_warmup(
             self.optimizer,
-            num_warmup_steps=self.config.warmup_steps,
+            num_warmup_steps=warmup_steps,
             num_training_steps=total_steps
         )
         
         # Mixed precision scaler (fp16)
-        if self.config.use_mixed_precision:
+        if self.use_amp:
             self.scaler = torch.cuda.amp.GradScaler()
     
     def train_epoch(self, train_dataloader) -> Tuple[float, float]:
@@ -80,16 +92,16 @@ class FCMTrainer:
             self.optimizer.zero_grad()
             
             # Forward pass with mixed precision
-            if self.config.use_mixed_precision:
+            if self.use_amp:
                 with torch.cuda.amp.autocast():
                     logits = self.model(input_ids, attention_mask)
-                    loss = nn.CrossEntropyLoss()(logits, labels)
+                    loss = self.loss_fn(logits.float(), labels)
             else:
                 logits = self.model(input_ids, attention_mask)
-                loss = nn.CrossEntropyLoss()(logits, labels)
+                loss = self.loss_fn(logits, labels)
             
             # Backward pass
-            if self.config.use_mixed_precision:
+            if self.use_amp:
                 self.scaler.scale(loss).backward()
                 
                 # Gradient clipping
@@ -145,18 +157,25 @@ class FCMTrainer:
         # Calculate metrics
         avg_loss = total_loss / len(eval_dataloader)
         accuracy = accuracy_score(all_labels, all_predictions)
-        macro_f1 = f1_score(all_labels, all_predictions, average='macro')
+        macro_f1 = f1_score(all_labels, all_predictions, average='macro', zero_division=0)
         
         # Critical faithfulness F1 (F vs U classification)
         faithful_labels = [1 if l < 2 else 0 for l in all_labels]  # FC,FI=1, UC,UI=0
         faithful_preds = [1 if p < 2 else 0 for p in all_predictions]
         faithful_f1 = f1_score(faithful_labels, faithful_preds)
+        unfaithful_f1 = f1_score(faithful_labels, faithful_preds, pos_label=0, zero_division=0)
+        # What "always predict the majority faithfulness class" would score
+        majority = 1 if sum(faithful_labels) * 2 >= len(faithful_labels) else 0
+        baseline_faithful_f1 = f1_score(faithful_labels, [majority] * len(faithful_labels), zero_division=0)
         
         return {
             'loss': avg_loss,
             'accuracy': accuracy,
             'macro_f1': macro_f1,
             'faithful_f1': faithful_f1,  # Critical metric from README
+            'unfaithful_f1': unfaithful_f1,  # minority class; see AUDIT.md
+            'faithfulness_macro_f1': (faithful_f1 + unfaithful_f1) / 2,
+            'baseline_faithful_f1': baseline_faithful_f1,
             'confusion_matrix': confusion_matrix(all_labels, all_predictions).tolist()
         }
     
@@ -182,7 +201,7 @@ class FCMTrainer:
         if is_best:
             best_path = os.path.join(self.config.output_dir, "best_model.pt")
             torch.save(checkpoint, best_path)
-            print(f"✅ New best model saved! Faithful F1: {metrics['faithful_f1']:.4f}")
+            print(f"✅ New best model saved! {self.selection_metric}: {metrics[self.selection_metric]:.4f}")
     
     def train(self, train_dataset, eval_dataset):
         """Main training loop"""
@@ -199,13 +218,19 @@ class FCMTrainer:
             shuffle=False
         )
         
+        if getattr(self.config, 'use_class_weights', False):
+            weights = train_dataset.get_class_weights().to(self.device)
+            self.loss_fn = nn.CrossEntropyLoss(weight=weights)
+            print(f"⚖️  Class weights (FC/FI/UC/UI): {[round(w, 3) for w in weights.tolist()]}")
+
         # Setup training
         total_steps = len(train_dataloader) * self.config.num_epochs
         self.setup_training(train_dataloader, total_steps)
         
         print(f"🚀 Starting training for {self.config.num_epochs} epochs")
         print(f"📊 Train samples: {len(train_dataset)}, Eval samples: {len(eval_dataset)}")
-        print(f"⚙️  Batch size: {self.config.batch_size}, Total steps: {total_steps}")
+        print(f"⚙️  Batch size: {self.config.batch_size}, Total steps: {total_steps}, "
+              f"Warmup steps: {self.warmup_steps}, fp16: {self.use_amp}")
         
         # Training loop
         for epoch in range(self.config.num_epochs):
@@ -228,12 +253,15 @@ class FCMTrainer:
             # Print metrics
             print(f"📈 Train Loss: {train_loss:.4f}, Train Acc: {train_accuracy:.4f}")
             print(f"📊 Val Loss: {eval_metrics['loss']:.4f}, Val Acc: {eval_metrics['accuracy']:.4f}")
-            print(f"🎯 Val Macro-F1: {eval_metrics['macro_f1']:.4f}, Faithful-F1: {eval_metrics['faithful_f1']:.4f}")
+            print(f"🎯 Val Macro-F1: {eval_metrics['macro_f1']:.4f}, Faithful-F1: {eval_metrics['faithful_f1']:.4f} "
+                  f"(always-faithful baseline {eval_metrics['baseline_faithful_f1']:.4f}), "
+                  f"Unfaithful-F1: {eval_metrics['unfaithful_f1']:.4f}")
             
             # Check if best model (based on faithful F1 as specified in README)
-            is_best = eval_metrics['faithful_f1'] > self.best_faithful_f1
+            score = eval_metrics[self.selection_metric]
+            is_best = score > self.best_score + self.config.early_stopping_threshold
             if is_best:
-                self.best_faithful_f1 = eval_metrics['faithful_f1']
+                self.best_score = score
                 self.patience_counter = 0
             else:
                 self.patience_counter += 1
@@ -246,5 +274,5 @@ class FCMTrainer:
                 print(f"🛑 Early stopping triggered after {epoch + 1} epochs")
                 break
         
-        print(f"🎉 Training complete! Best Faithful F1: {self.best_faithful_f1:.4f}")
+        print(f"🎉 Training complete! Best {self.selection_metric}: {self.best_score:.4f}")
         return self.training_history

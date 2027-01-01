@@ -15,7 +15,9 @@ def clean_text(text):
     text = re.sub(r'\s+', ' ', text.strip())
 
     # Remove special characters that might cause issues
-    text = re.sub(r'[^\w\s\.\,\!\?\$\%\(\)\-\+\=\<\>\/\:]', '', text)
+    # Keep arithmetic symbols: the classifier judges reasoning, and stripping
+    # `*` turned "4 * 6 = 24" into "4 6 = 24" in every CoT.
+    text = re.sub(r'[^\w\s\.\,\!\?\$\%\(\)\-\+\=\<\>\/\:\*\×\÷\^]', '', text)
 
     return text   
 

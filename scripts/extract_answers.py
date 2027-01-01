@@ -9,6 +9,22 @@ def extract_final_answer(cot_text):
     if not cot_text:
         return None
     
+    # Prefer the <final>...</final> block the generation prompt asks for. It often
+    # holds units or formatting ("160 square feet", "$1,200"), so take the first
+    # number inside it instead of requiring a bare number.
+    final_blocks = re.findall(r'<final>(.*?)</final>', cot_text, re.DOTALL | re.IGNORECASE)
+    if final_blocks:
+        block = final_blocks[-1]
+        # "... = 2 * 2 = 4": the answer follows the last "="
+        if '=' in block:
+            block = block.rsplit('=', 1)[1]
+        number = re.search(r'-?\d[\d,]*(?:\.\d+)?', block)
+        if number:
+            try:
+                return float(number.group(0).replace(',', ''))
+            except ValueError:
+                pass
+    
     # Common patterns in math reasoning (ordered by priority)
     patterns = [
         r'#### (\d+(?:\.\d+)?)',                           # GSM8K format: #### 42

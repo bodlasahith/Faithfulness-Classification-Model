@@ -20,7 +20,9 @@ class FaithfulnessClassifier(nn.Module):
         
         # Load DeBERTa encoder as specified in README
         self.config = AutoConfig.from_pretrained(model_name)
-        self.encoder = AutoModel.from_pretrained(model_name)
+        # transformers 5.x loads weights in their stored dtype (fp16 for this
+        # checkpoint), which then clashes with the fp32 classifier head.
+        self.encoder = AutoModel.from_pretrained(model_name).float()
         
         # Get hidden size from config
         hidden_size = self.config.hidden_size  # 768 for deberta-v3-small

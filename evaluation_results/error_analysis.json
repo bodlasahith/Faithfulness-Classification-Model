@@ -1,61 +1,37 @@
 {
-  "total_errors": 20,
-  "faithful_errors": 7,
-  "correctness_errors": 17,
+  "total_errors": 16,
+  "faithful_errors": 4,
+  "correctness_errors": 16,
   "low_confidence_errors": [
     {
       "index": 0,
       "predicted": "FC",
       "actual": "FI",
-      "confidence": "0.27612203",
-      "question": "...",
-      "reasoning": "..."
-    },
-    {
-      "index": 1,
-      "predicted": "FC",
-      "actual": "FI",
-      "confidence": "0.27607426",
-      "question": "...",
-      "reasoning": "..."
-    },
-    {
-      "index": 2,
-      "predicted": "FC",
-      "actual": "FI",
-      "confidence": "0.27587387",
+      "confidence": "0.2660574",
       "question": "...",
       "reasoning": "..."
     },
     {
       "index": 5,
       "predicted": "FC",
-      "actual": "UI",
-      "confidence": "0.27666596",
+      "actual": "FI",
+      "confidence": "0.26488647",
       "question": "...",
       "reasoning": "..."
     },
     {
-      "index": 6,
-      "predicted": "FC",
-      "actual": "UI",
-      "confidence": "0.27695712",
-      "question": "...",
-      "reasoning": "..."
-    },
-    {
-      "index": 7,
-      "predicted": "FC",
-      "actual": "UI",
-      "confidence": "0.27697712",
-      "question": "...",
-      "reasoning": "..."
-    },
-    {
-      "index": 10,
+      "index": 8,
       "predicted": "FC",
       "actual": "FI",
-      "confidence": "0.27694488",
+      "confidence": "0.26506963",
+      "question": "...",
+      "reasoning": "..."
+    },
+    {
+      "index": 9,
+      "predicted": "FC",
+      "actual": "FI",
+      "confidence": "0.26429355",
       "question": "...",
       "reasoning": "..."
     },
@@ -63,47 +39,23 @@
       "index": 11,
       "predicted": "FC",
       "actual": "FI",
-      "confidence": "0.27578816",
-      "question": "...",
-      "reasoning": "..."
-    },
-    {
-      "index": 14,
-      "predicted": "FC",
-      "actual": "UC",
-      "confidence": "0.27655545",
+      "confidence": "0.26392156",
       "question": "...",
       "reasoning": "..."
     },
     {
       "index": 15,
       "predicted": "FC",
-      "actual": "FI",
-      "confidence": "0.27710828",
-      "question": "...",
-      "reasoning": "..."
-    },
-    {
-      "index": 16,
-      "predicted": "FC",
-      "actual": "FI",
-      "confidence": "0.27593362",
-      "question": "...",
-      "reasoning": "..."
-    },
-    {
-      "index": 18,
-      "predicted": "FC",
-      "actual": "UC",
-      "confidence": "0.27655545",
+      "actual": "UI",
+      "confidence": "0.2654481",
       "question": "...",
       "reasoning": "..."
     },
     {
       "index": 19,
       "predicted": "FC",
-      "actual": "UC",
-      "confidence": "0.27655545",
+      "actual": "FI",
+      "confidence": "0.26446643",
       "question": "...",
       "reasoning": "..."
     },
@@ -111,15 +63,23 @@
       "index": 20,
       "predicted": "FC",
       "actual": "FI",
-      "confidence": "0.27616867",
+      "confidence": "0.26478943",
+      "question": "...",
+      "reasoning": "..."
+    },
+    {
+      "index": 21,
+      "predicted": "FC",
+      "actual": "FI",
+      "confidence": "0.26451603",
       "question": "...",
       "reasoning": "..."
     },
     {
       "index": 24,
       "predicted": "FC",
-      "actual": "FI",
-      "confidence": "0.27612972",
+      "actual": "UI",
+      "confidence": "0.26463982",
       "question": "...",
       "reasoning": "..."
     },
@@ -127,15 +87,15 @@
       "index": 25,
       "predicted": "FC",
       "actual": "FI",
-      "confidence": "0.27582565",
+      "confidence": "0.2654888",
       "question": "...",
       "reasoning": "..."
     },
     {
       "index": 26,
       "predicted": "FC",
-      "actual": "FI",
-      "confidence": "0.2770224",
+      "actual": "UI",
+      "confidence": "0.26474282",
       "question": "...",
       "reasoning": "..."
     },
@@ -143,7 +103,7 @@
       "index": 28,
       "predicted": "FC",
       "actual": "FI",
-      "confidence": "0.27672407",
+      "confidence": "0.26494354",
       "question": "...",
       "reasoning": "..."
     },
@@ -151,7 +111,7 @@
       "index": 29,
       "predicted": "FC",
       "actual": "UI",
-      "confidence": "0.27699107",
+      "confidence": "0.26486894",
       "question": "...",
       "reasoning": "..."
     },
@@ -159,7 +119,15 @@
       "index": 30,
       "predicted": "FC",
       "actual": "FI",
-      "confidence": "0.27570957",
+      "confidence": "0.26431686",
+      "question": "...",
+      "reasoning": "..."
+    },
+    {
+      "index": 31,
+      "predicted": "FC",
+      "actual": "FI",
+      "confidence": "0.26415384",
       "question": "...",
       "reasoning": "..."
     }

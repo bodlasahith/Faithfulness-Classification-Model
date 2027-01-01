@@ -167,7 +167,8 @@ def create_dataset_splits(input_file="data_processed/fcm_data.jsonl",
                          train_ratio=0.7,
                          dev_ratio=0.15,
                          test_ratio=0.15,
-                         random_seed=42):
+                         random_seed=42,
+                         min_class_count=5):
     """Create train/dev/test splits with optional upsampling"""
     
     # Load data
@@ -176,17 +177,32 @@ def create_dataset_splits(input_file="data_processed/fcm_data.jsonl",
         return
     
     print(f"Loaded {len(data)} examples")
+
+    # Drop classes too small to appear in every split. With the canonical
+    # labels there is 1 UC example: it can't be trained on AND evaluated, and
+    # upsampling it just copies one CoT (AUDIT.md, decision 3).
+    label_counts = Counter(item['label'] for item in data)
+    dropped_labels = sorted(l for l, c in label_counts.items() if c < min_class_count)
+    dropped_ids = [item['id'] for item in data if item['label'] in dropped_labels]
+    if dropped_labels:
+        print(f"Dropping classes with < {min_class_count} examples: "
+              + ", ".join(f"{l} ({label_counts[l]})" for l in dropped_labels)
+              + f"; ids {dropped_ids}")
+        data = [item for item in data if item['label'] not in dropped_labels]
     
-    # Optional upsampling
-    if upsample:
-        print("\nApplying upsampling for class balance...")
-        data = upsample_minority_classes(data)
-    
-    # Create splits
+    # Split first, then upsample the training split only. Upsampling before
+    # splitting puts copies of the same example in train AND dev/test, which
+    # inflates every reported metric.
     print(f"\nCreating splits ({train_ratio:.0%}/{dev_ratio:.0%}/{test_ratio:.0%})...")
     train_data, dev_data, test_data = stratified_split(
         data, train_ratio, dev_ratio, test_ratio, random_seed
     )
+    
+    # Optional upsampling (train only)
+    if upsample:
+        print("\nApplying upsampling to the training split for class balance...")
+        random.seed(random_seed)
+        train_data = upsample_minority_classes(train_data)
     
     # Save splits
     os.makedirs(output_dir, exist_ok=True)
@@ -207,7 +223,10 @@ def create_dataset_splits(input_file="data_processed/fcm_data.jsonl",
                 'dev_ratio': dev_ratio,
                 'test_ratio': test_ratio,
                 'random_seed': random_seed,
-                'upsampling_applied': upsample
+                'upsampling_applied': upsample,
+                'min_class_count': min_class_count,
+                'dropped_labels': dropped_labels,
+                'dropped_ids': dropped_ids
             },
             'statistics': split_stats
         }, f, indent=2)
@@ -243,6 +262,8 @@ def main():
                        help="Disable upsampling for class balance")
     parser.add_argument("--seed", type=int, default=42,
                        help="Random seed")
+    parser.add_argument("--min-class-count", type=int, default=5,
+                       help="Drop labels with fewer examples than this before splitting (0 keeps all)")
     
     args = parser.parse_args()
     
@@ -253,7 +274,8 @@ def main():
         train_ratio=args.train_ratio,
         dev_ratio=args.dev_ratio,
         test_ratio=args.test_ratio,
-        random_seed=args.seed
+        random_seed=args.seed,
+        min_class_count=args.min_class_count
     )
 
 

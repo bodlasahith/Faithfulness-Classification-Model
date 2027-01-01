@@ -32,6 +32,6 @@ for i, result in enumerate(results):
 # Save
 with open(output_file, 'w') as f:
     for item in merged:
-        f.write(json.dumps(item) + '\\n')
+        f.write(json.dumps(item) + '\n')
 
 print(f'Saved {len(merged)} items to {output_file}')

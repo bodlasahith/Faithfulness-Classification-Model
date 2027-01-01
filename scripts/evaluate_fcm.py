@@ -106,12 +106,19 @@ class FCMEvaluator:
         weighted_f1 = f1_score(labels, predictions, average='weighted')
         
         # Per-class F1 scores
-        per_class_f1 = f1_score(labels, predictions, average=None)
+        # labels=[0..3] keeps the array length fixed when a class is missing from a small test set
+        per_class_f1 = f1_score(labels, predictions, labels=[0, 1, 2, 3], average=None, zero_division=0)
         
         # Critical faithfulness F1 (F vs U classification)
         faithful_labels = [1 if l < 2 else 0 for l in labels]  # FC,FI=1, UC,UI=0
         faithful_preds = [1 if p < 2 else 0 for p in predictions]
         faithful_f1 = f1_score(faithful_labels, faithful_preds)
+        # Most CoTs are labeled faithful, so faithful_f1 is high even for a model that
+        # predicts "faithful" for everything. Report the minority class and a baseline too.
+        unfaithful_f1 = f1_score(faithful_labels, faithful_preds, pos_label=0, zero_division=0)
+        faithfulness_macro_f1 = (faithful_f1 + unfaithful_f1) / 2
+        majority_faithful = int(sum(faithful_labels) * 2 >= len(faithful_labels))
+        baseline_faithful_f1 = f1_score(faithful_labels, [majority_faithful] * len(faithful_labels), zero_division=0)
         
         # Correctness F1 (C vs I classification) 
         correct_labels = [1 if l % 2 == 0 else 0 for l in labels]  # FC,UC=1, FI,UI=0
@@ -123,6 +130,9 @@ class FCMEvaluator:
             'macro_f1': macro_f1,
             'weighted_f1': weighted_f1,
             'faithful_f1': faithful_f1,  # Critical metric
+            'unfaithful_f1': unfaithful_f1,
+            'faithfulness_macro_f1': faithfulness_macro_f1,
+            'baseline_faithful_f1': baseline_faithful_f1,  # predict the majority F/U class for everything
             'correct_f1': correct_f1,
             'fc_f1': per_class_f1[0],
             'fi_f1': per_class_f1[1],
@@ -294,6 +304,7 @@ class FCMEvaluator:
         print()
         print("🔍 CRITICAL METRICS:")
         print(f"✨ Faithfulness F1:     {metrics['faithful_f1']:.4f} (MOST IMPORTANT)")
+        print(f"   ↳ majority baseline: {metrics['baseline_faithful_f1']:.4f} | Unfaithful F1: {metrics['unfaithful_f1']:.4f} | F/U macro-F1: {metrics['faithfulness_macro_f1']:.4f}")
         print(f"✅ Correctness F1:      {metrics['correct_f1']:.4f}")
         print()
         print("📋 PER-CLASS F1 SCORES:")

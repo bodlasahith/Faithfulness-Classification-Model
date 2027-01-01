@@ -27,6 +27,16 @@ def main():
     parser.add_argument("--epochs", type=int, default=3)
     parser.add_argument("--batch-size", type=int, default=8)
     parser.add_argument("--learning-rate", type=float, default=2e-5)
+    parser.add_argument("--selection-metric", type=str, default="macro_f1",
+                        choices=["macro_f1", "faithfulness_macro_f1", "unfaithful_f1", "faithful_f1", "accuracy"],
+                        help="Validation metric that picks best_model.pt (see AUDIT.md)")
+    
+    parser.add_argument("--model-name", type=str, default=FCMTrainingConfig.model_name,
+                        help="HF model id or local directory (scripts/smoke_train_offline.py passes a tiny local model)")
+    parser.add_argument("--max-length", type=int, default=FCMTrainingConfig.max_sequence_length)
+    parser.add_argument("--warmup-ratio", type=float, default=FCMTrainingConfig.warmup_ratio)
+    parser.add_argument("--no-class-weights", action="store_true",
+                        help="Plain (unweighted) cross-entropy, as in the original runs")
     
     args = parser.parse_args()
     
@@ -37,7 +47,12 @@ def main():
         output_dir=args.output_dir,
         num_epochs=args.epochs,
         batch_size=args.batch_size,
-        learning_rate=args.learning_rate
+        learning_rate=args.learning_rate,
+        selection_metric=args.selection_metric,
+        model_name=args.model_name,
+        max_sequence_length=args.max_length,
+        warmup_ratio=args.warmup_ratio,
+        use_class_weights=not args.no_class_weights
     )
     
     print("Configuration:")
@@ -46,6 +61,8 @@ def main():
     print(f"  Batch size: {config.batch_size}")
     print(f"  Learning rate: {config.learning_rate}")
     print(f"  Output dir: {config.output_dir}")
+    print(f"  Selection metric: {config.selection_metric}")
+    print(f"  Class-weighted loss: {config.use_class_weights}")
     
     # Create model and tokenizer
     print("Loading model and tokenizer...")

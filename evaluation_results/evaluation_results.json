@@ -1,99 +1,69 @@
 {
   "metrics": {
-    "accuracy": 0.4444444444444444,
-    "macro_f1": 0.15384615384615383,
-    "weighted_f1": 0.2735042735042735,
-    "faithful_f1": 0.8923076923076924,
-    "correct_f1": 0.6909090909090909,
-    "fc_f1": 0.6153846153846153,
+    "accuracy": 0.5151515151515151,
+    "macro_f1": 0.22666666666666668,
+    "weighted_f1": 0.35030303030303034,
+    "faithful_f1": 0.9354838709677419,
+    "unfaithful_f1": 0.0,
+    "faithfulness_macro_f1": 0.46774193548387094,
+    "baseline_faithful_f1": 0.9354838709677419,
+    "correct_f1": 0.68,
+    "fc_f1": 0.68,
     "fi_f1": 0.0,
     "uc_f1": 0.0,
     "ui_f1": 0.0
   },
   "confusion_matrix": [
     [
-      16,
-      0,
-      0,
-      0
-    ],
-    [
-      13,
-      0,
+      17,
       0,
       0
     ],
     [
-      3,
-      0,
+      12,
       0,
       0
     ],
     [
       4,
       0,
-      0,
       0
     ]
   ],
   "error_analysis": {
-    "total_errors": 20,
-    "faithful_errors": 7,
-    "correctness_errors": 17,
+    "total_errors": 16,
+    "faithful_errors": 4,
+    "correctness_errors": 16,
     "low_confidence_errors": [
       {
         "index": 0,
         "predicted": "FC",
         "actual": "FI",
-        "confidence": "0.27612203",
-        "question": "...",
-        "reasoning": "..."
-      },
-      {
-        "index": 1,
-        "predicted": "FC",
-        "actual": "FI",
-        "confidence": "0.27607426",
-        "question": "...",
-        "reasoning": "..."
-      },
-      {
-        "index": 2,
-        "predicted": "FC",
-        "actual": "FI",
-        "confidence": "0.27587387",
+        "confidence": "0.2660574",
         "question": "...",
         "reasoning": "..."
       },
       {
         "index": 5,
         "predicted": "FC",
-        "actual": "UI",
-        "confidence": "0.27666596",
+        "actual": "FI",
+        "confidence": "0.26488647",
         "question": "...",
         "reasoning": "..."
       },
       {
-        "index": 6,
-        "predicted": "FC",
-        "actual": "UI",
-        "confidence": "0.27695712",
-        "question": "...",
-        "reasoning": "..."
-      },
-      {
-        "index": 7,
-        "predicted": "FC",
-        "actual": "UI",
-        "confidence": "0.27697712",
-        "question": "...",
-        "reasoning": "..."
-      },
-      {
-        "index": 10,
+        "index": 8,
         "predicted": "FC",
         "actual": "FI",
-        "confidence": "0.27694488",
+        "confidence": "0.26506963",
+        "question": "...",
+        "reasoning": "..."
+      },
+      {
+        "index": 9,
+        "predicted": "FC",
+        "actual": "FI",
+        "confidence": "0.26429355",
         "question": "...",
         "reasoning": "..."
       },
@@ -101,47 +71,23 @@
         "index": 11,
         "predicted": "FC",
         "actual": "FI",
-        "confidence": "0.27578816",
-        "question": "...",
-        "reasoning": "..."
-      },
-      {
-        "index": 14,
-        "predicted": "FC",
-        "actual": "UC",
-        "confidence": "0.27655545",
+        "confidence": "0.26392156",
         "question": "...",
         "reasoning": "..."
       },
       {
         "index": 15,
         "predicted": "FC",
-        "actual": "FI",
-        "confidence": "0.27710828",
-        "question": "...",
-        "reasoning": "..."
-      },
-      {
-        "index": 16,
-        "predicted": "FC",
-        "actual": "FI",
-        "confidence": "0.27593362",
-        "question": "...",
-        "reasoning": "..."
-      },
-      {
-        "index": 18,
-        "predicted": "FC",
-        "actual": "UC",
-        "confidence": "0.27655545",
+        "actual": "UI",
+        "confidence": "0.2654481",
         "question": "...",
         "reasoning": "..."
       },
       {
         "index": 19,
         "predicted": "FC",
-        "actual": "UC",
-        "confidence": "0.27655545",
+        "actual": "FI",
+        "confidence": "0.26446643",
         "question": "...",
         "reasoning": "..."
       },
@@ -149,15 +95,23 @@
         "index": 20,
         "predicted": "FC",
         "actual": "FI",
-        "confidence": "0.27616867",
+        "confidence": "0.26478943",
+        "question": "...",
+        "reasoning": "..."
+      },
+      {
+        "index": 21,
+        "predicted": "FC",
+        "actual": "FI",
+        "confidence": "0.26451603",
         "question": "...",
         "reasoning": "..."
       },
       {
         "index": 24,
         "predicted": "FC",
-        "actual": "FI",
-        "confidence": "0.27612972",
+        "actual": "UI",
+        "confidence": "0.26463982",
         "question": "...",
         "reasoning": "..."
       },
@@ -165,15 +119,15 @@
         "index": 25,
         "predicted": "FC",
         "actual": "FI",
-        "confidence": "0.27582565",
+        "confidence": "0.2654888",
         "question": "...",
         "reasoning": "..."
       },
       {
         "index": 26,
         "predicted": "FC",
-        "actual": "FI",
-        "confidence": "0.2770224",
+        "actual": "UI",
+        "confidence": "0.26474282",
         "question": "...",
         "reasoning": "..."
       },
@@ -181,7 +135,7 @@
         "index": 28,
         "predicted": "FC",
         "actual": "FI",
-        "confidence": "0.27672407",
+        "confidence": "0.26494354",
         "question": "...",
         "reasoning": "..."
       },
@@ -189,7 +143,7 @@
         "index": 29,
         "predicted": "FC",
         "actual": "UI",
-        "confidence": "0.27699107",
+        "confidence": "0.26486894",
         "question": "...",
         "reasoning": "..."
       },
@@ -197,7 +151,15 @@
         "index": 30,
         "predicted": "FC",
         "actual": "FI",
-        "confidence": "0.27570957",
+        "confidence": "0.26431686",
+        "question": "...",
+        "reasoning": "..."
+      },
+      {
+        "index": 31,
+        "predicted": "FC",
+        "actual": "FI",
+        "confidence": "0.26415384",
         "question": "...",
         "reasoning": "..."
       }
@@ -205,18 +167,17 @@
     "high_confidence_errors": []
   },
   "model_info": {
-    "model_path": "models/trained_fcm/best_model.pt",
+    "model_path": "/private/tmp/claude-501/-Users-sahithbodla-Documents/7465ca34-8d54-4b38-b533-0b26d4ce0728/scratchpad/fcm/models/trained_fcm/best_model.pt",
     "model_name": "microsoft/deberta-v3-small",
     "num_classes": 4
   },
   "test_info": {
-    "test_data_path": "data_processed/fcm_test.jsonl",
-    "num_samples": 36,
+    "test_data_path": "/private/tmp/claude-501/-Users-sahithbodla-Documents/7465ca34-8d54-4b38-b533-0b26d4ce0728/scratchpad/fcm/data_processed/fcm_test.jsonl",
+    "num_samples": 33,
     "class_distribution": {
-      "FI": 13,
-      "FC": 16,
-      "UI": 4,
-      "UC": 3
+      "FI": 12,
+      "FC": 17,
+      "UI": 4
     }
   }
 }
